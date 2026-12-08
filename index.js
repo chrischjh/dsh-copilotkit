@@ -32,30 +32,34 @@ export function apply(ctx, config = {}) {
     if (logger && typeof logger.warn === 'function') logger.warn(`copilotkit: ${message}`)
   }
 
-  const skillsEffect = registerSkillsEffect(ctx, config, log)
-  if (skillsEffect !== undefined) ctx.effect(skillsEffect, 'copilotkit skills')
-  else log('ctx.skills is unavailable; the bundled CopilotKit skills were not registered')
-
-  const systemPrompt = ctx.get('systemPrompt')
-  if (systemPrompt !== undefined && typeof systemPrompt.section === 'function') {
-    ctx.effect(
-      () => systemPrompt.section({ name: SECTION_NAME, order: SECTION_ORDER, text: SECTION_TEXT }),
-      'copilotkit prompt section',
-    )
+  // Every service we register on belongs to the preset composition, which
+  // mounts AFTER bundle rows: at startup ctx.get() is routinely undefined, so
+  // each registration waits for its own service with ctx.inject instead of
+  // checking once and silently skipping (0.2.6 fixed webServer this way).
+  const registerSkills = (scoped) => {
+    const effect = registerSkillsEffect(scoped, config, log)
+    if (effect !== undefined) scoped.effect(effect, 'copilotkit skills')
+    else log('ctx.skills is unavailable; the bundled CopilotKit skills were not registered')
   }
-
-  const tools = ctx.get('tools')
-  if (tools !== undefined && typeof tools.register === 'function') {
-    ctx.effect(() => tools.register(createSelfcheckTool(ctx, config)), 'copilotkit selfcheck tool')
-  } else {
-    log('ctx.tools is unavailable; the copilotkit_selfcheck tool was not registered')
+  const registerTool = (scoped) => {
+    const tools = scoped.get('tools')
+    if (tools !== undefined && typeof tools.register === 'function') {
+      scoped.effect(() => tools.register(createSelfcheckTool(scoped, config)), 'copilotkit selfcheck tool')
+    } else {
+      log('ctx.tools is unavailable; the copilotkit_selfcheck tool was not registered')
+    }
   }
-
-  // The detail-page button posts here; the route exists only where the Web
-  // server runs, so headless profiles simply omit the UI half. The webServer
-  // service is part of the preset composition, which mounts AFTER bundle rows:
-  // at startup ctx.get('webServer') is routinely undefined, so wait for the
-  // service with ctx.inject instead of checking once and silently skipping.
+  const registerPrompt = (scoped) => {
+    const systemPrompt = scoped.get('systemPrompt')
+    if (systemPrompt !== undefined && typeof systemPrompt.section === 'function') {
+      scoped.effect(
+        () => systemPrompt.section({ name: SECTION_NAME, order: SECTION_ORDER, text: SECTION_TEXT }),
+        'copilotkit prompt section',
+      )
+    } else {
+      log('ctx.systemPrompt is unavailable; the CopilotKit prompt section was not registered')
+    }
+  }
   const registerRoute = (scoped) => {
     const webServer = scoped.get('webServer')
     if (webServer === undefined || typeof webServer.register !== 'function') {
@@ -67,11 +71,18 @@ export function apply(ctx, config = {}) {
       'copilotkit selfcheck route',
     )
   }
-  if (typeof ctx.inject === 'function') {
-    ctx.inject(['webServer'], (scoped) => registerRoute(scoped !== null && typeof scoped === 'object' ? scoped : ctx))
-  } else {
-    registerRoute(ctx)
+
+  const defer = (deps, register) => {
+    if (typeof ctx.inject === 'function') {
+      ctx.inject(deps, (scoped) => register(scoped !== null && typeof scoped === 'object' ? scoped : ctx))
+    } else {
+      register(ctx)
+    }
   }
+  defer(['skills'], registerSkills)
+  defer(['tools'], registerTool)
+  defer(['systemPrompt'], registerPrompt)
+  defer(['webServer'], registerRoute)
 
   return { tools: [SELFCHECK_TOOL_NAME] }
 }

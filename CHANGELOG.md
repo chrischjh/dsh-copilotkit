@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.7
+
+- Skills (`copilotkit`, `copilotkit-cli`), the `copilotkit_selfcheck` tool, the prompt section, and the self-check route now all register when their service becomes available (`ctx.inject(['skills'|'tools'|'systemPrompt'|'webServer'], ...)`). DSH 0.2.2-rc.5's preset composition mounts these services after bundle rows, so on a fresh start the 0.2.6 code silently skipped the three non-webServer registrations — the bundled skills and the tool were missing from sessions until now.
+- Vendored CopilotKit skills re-synced to upstream (commit 75d5105e6ce9): the only change is the fixed docs link `/prebuilt-components/chat` in `copilotkit/SKILL.md`.
+
 ## 0.2.6
 
 - The self-check HTTP route is registered when the `webServer` service becomes available (`ctx.inject(['webServer'], ...)`) instead of checking `ctx.get('webServer')` once during `apply`. The service belongs to the preset composition, which mounts after bundle rows, so on a fresh DSH start the old code silently skipped the route — the detail-page button then returned 404/405 — while an install-time HMR reload happened to find the service and worked.

@@ -232,22 +232,65 @@ test('route reports a failed repair with a structured failure body', async () =>
   assert.equal(body.failure.code, 'unaddressable')
 })
 
-test('the self-check route waits for the webServer service instead of skipping it', async () => {
+test('apply defers every registration to its service via ctx.inject', async () => {
   const { apply } = await import('../index.js')
-  const calls = []
-  let injected
+  const injected = []
+  const registrations = { skills: [], tools: [], sections: [], routes: [] }
   const base = {
-    get(service) { return undefined },
-    effect(factory, label) { calls.push(label); return () => {} },
+    get() { return undefined },
+    effect() { return () => {} },
     logger: { warn() {} },
-    inject(deps, callback) { injected = { deps, callback } },
+    inject(deps, callback) { injected.push(deps) },
   }
   apply(base)
-  assert.deepEqual(injected.deps, ['webServer'])
+  assert.deepEqual(
+    injected.map((d) => d[0]).sort(),
+    ['skills', 'systemPrompt', 'tools', 'webServer'],
+    'each registration waits for its own service',
+  )
+
   const scoped = {
-    get(service) { return service === 'webServer' ? { register: (route) => { calls.push(`${route.kind}:${route.path}`); return () => {} } } : undefined },
+    get(service) {
+      if (service === 'skills') return { register: (r) => { registrations.skills.push(r.name); return () => {} } }
+      if (service === 'tools') return { register: (t) => { registrations.tools.push(t.name); return () => {} } }
+      if (service === 'systemPrompt') return { section: (s) => { registrations.sections.push(s.name); return () => {} } }
+      if (service === 'webServer') return { register: (r) => { registrations.routes.push(`${r.kind}:${r.path}`); return () => {} } }
+      return undefined
+    },
     effect(factory, label) { factory(); return () => {} },
   }
-  injected.callback(scoped)
-  assert.ok(calls.includes('prefix:/copilotkit'), `route registered via inject (got ${calls.join(', ')})`)
+  // Re-run apply on a fresh base and drive each deferred callback with the scoped services.
+  const injected2 = []
+  const base2 = {
+    get() { return undefined },
+    effect() { return () => {} },
+    logger: { warn() {} },
+    inject(deps, callback) { injected2.push([deps, callback]) },
+  }
+  apply(base2)
+  for (const [, callback] of injected2) callback(scoped)
+  assert.deepEqual(registrations.skills.sort(), ['copilotkit', 'copilotkit-cli'])
+  assert.deepEqual(registrations.tools, ['copilotkit_selfcheck'])
+  assert.equal(registrations.sections.length, 1)
+  assert.equal(registrations.routes[0], 'prefix:/copilotkit')
+})
+
+test('apply falls back to immediate registration when ctx.inject is absent', async () => {
+  const { apply } = await import('../index.js')
+  const registrations = { skills: [], tools: [], sections: [], routes: [] }
+  const base = {
+    get(service) {
+      if (service === 'skills') return { register: (r) => { registrations.skills.push(r.name); return () => {} } }
+      if (service === 'tools') return { register: (t) => { registrations.tools.push(t.name); return () => {} } }
+      if (service === 'systemPrompt') return { section: (s) => { registrations.sections.push(s.name); return () => {} } }
+      if (service === 'webServer') return { register: (r) => { registrations.routes.push(`${r.kind}:${r.path}`); return () => {} } }
+      return undefined
+    },
+    effect(factory, label) { factory(); return () => {} },
+    logger: { warn() {} },
+  }
+  apply(base)
+  assert.deepEqual(registrations.skills.sort(), ['copilotkit', 'copilotkit-cli'])
+  assert.deepEqual(registrations.tools, ['copilotkit_selfcheck'])
+  assert.equal(registrations.routes[0], 'prefix:/copilotkit')
 })
