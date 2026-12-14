@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.8
+
+- Verified end to end on **DSH 0.3.0-rc.2**: both rows active, `copilotkit`/`copilotkit-cli` skills in the catalog, `copilotkit_selfcheck` callable, all 7 `mcp__copilotkit__*` tools registered, the docs server reachable, the `plugins.detail.section` occupant active, and the self-check route now behind DSH 0.3's own webserver authentication (401 for anonymous requests; the plugin's explicit `ctx.connection.requestRejection` stays as the 0.2.x fallback).
+- `dsh.engines.dsh` widened from `<0.3.0` to `<0.4.0` so fresh installs pass the requirement check on the 0.3.x line (0.3.0-rc.1 note: its Node floor is 24.22.3 / 26.13.1, supplied by DSH itself; this bundle has no native dependencies).
+
 ## 0.2.7
 
 - Skills (`copilotkit`, `copilotkit-cli`), the `copilotkit_selfcheck` tool, the prompt section, and the self-check route now all register when their service becomes available (`ctx.inject(['skills'|'tools'|'systemPrompt'|'webServer'], ...)`). DSH 0.2.2-rc.5's preset composition mounts these services after bundle rows, so on a fresh start the 0.2.6 code silently skipped the three non-webServer registrations — the bundled skills and the tool were missing from sessions until now.
