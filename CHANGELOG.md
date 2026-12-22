@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.9
+
+- 2026-12-22 upstream review: the official skills under `CopilotKit/CopilotKit/skills` are unchanged since our pin `75d5105e6ce9` (last skills commit `7da500e9`, 2026-11-17), so the vendored bodies stay as-is. The docs MCP still serves the same 7 tools, and the npm CLI moved 4.38.0 → 5.1.0 with its existing commands (`verify`, `init`/`create`, `onboard`, `login`, `project`, `license`, `framework list`) intact.
+- The `copilotkit-cli` addendum now names the new 5.x commands — `migrate` (v1 → 2.0 codemod, `--dry-run` first), `skills install`, `typegen`, `channels`, `integrations`, `local` — so agents point at them instead of hand-rolling a migration.
+- Re-verified on DSH 0.3.0-rc.4: self-check healthy (both skills registered, 7/7 MCP tools, server reachable).
+
 ## 0.2.8
 
 - Verified end to end on **DSH 0.3.0-rc.2**: both rows active, `copilotkit`/`copilotkit-cli` skills in the catalog, `copilotkit_selfcheck` callable, all 7 `mcp__copilotkit__*` tools registered, the docs server reachable, the `plugins.detail.section` occupant active, and the self-check route now behind DSH 0.3's own webserver authentication (401 for anonymous requests; the plugin's explicit `ctx.connection.requestRejection` stays as the 0.2.x fallback).

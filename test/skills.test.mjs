@@ -50,6 +50,7 @@ test('each registered skill carries the DSH addendum with exact tool names', () 
 test('the CLI skill addendum keeps verify-first; the docs skill keeps the Markdown fallback', () => {
   const byName = Object.fromEntries(discoverSkills(SKILLS_ROOT).map(skill => [skill.name, skill]))
   assert.match(addendumFor(byName['copilotkit-cli']), /verify/)
+  assert.match(addendumFor(byName['copilotkit-cli']), /migrate/)
   assert.match(addendumFor(byName['copilotkit']), /docs\.copilotkit\.ai/)
   for (const name of BUNDLED_SKILL_NAMES) assert.ok(byName[name])
 })
