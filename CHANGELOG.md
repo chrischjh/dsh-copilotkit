@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.10
+
+- Support DSH 0.4.x: `engines.dsh` widened from `<0.4.0` to `<0.5.0`. Verified on **DSH 0.4.0-rc.1**: both rows are active, `copilotkit_selfcheck` is healthy (both skills registered, 7/7 MCP tools, docs server reachable), and the self-check route is still behind DSH's webserver authentication (an anonymous POST returns 401). The 0.4 upgrade guides reach no surface this bundle uses.
+- 2026-12-28 upstream review: the official skills under `CopilotKit/CopilotKit/skills` are unchanged since our pin (`75d5105e6ce9`; last skills commit `7da500e9`, 2026-11-17), so the vendored bodies stay as-is. The docs MCP still serves the same 7 tools; the npm CLI moved 5.1.0 → 5.2.0 with no change to the commands the addendum lists.
+
 ## 0.2.9
 
 - 2026-12-22 upstream review: the official skills under `CopilotKit/CopilotKit/skills` are unchanged since our pin `75d5105e6ce9` (last skills commit `7da500e9`, 2026-11-17), so the vendored bodies stay as-is. The docs MCP still serves the same 7 tools, and the npm CLI moved 4.38.0 → 5.1.0 with its existing commands (`verify`, `init`/`create`, `onboard`, `login`, `project`, `license`, `framework list`) intact.
